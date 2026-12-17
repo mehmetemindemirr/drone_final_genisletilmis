@@ -39,8 +39,8 @@ from geometry_msgs.msg import PoseStamped, TwistStamped, Point
 DRONE_NS = os.environ.get('DRONE_NS', '/drone1')
 DRONE_NS = '/' + DRONE_NS.strip('/')            # '/drone1' bicimine zorla
 MAV = f'{DRONE_NS}/mavros'                      # tum MAVROS topic/servisleri buradan turer
-MAV_LAUNCH_NS = MAV.lstrip('/')                 # launch icin basinda '/' yok: drone1/mavros
-
+#MAV_LAUNCH_NS = MAV.lstrip('/')                 # launch icin basinda '/' yok: drone1/mavros
+MAV_LAUNCH_NS = DRONE_NS.lstrip('/')
 #FCU_URL = 'udp://127.0.0.1:14550@14555'   # SITL
 FCU_URL = '/dev/ttyS0:115200'            # Gerçek drone
 
