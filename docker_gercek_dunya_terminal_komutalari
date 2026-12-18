@@ -1,1 +1,35 @@
+# 0. Bağlanma ve tmux (Pi)
+ssh pi1@sancak-pi1.local
+tmux new -s ucus
 
+# 1. Konteyneri ayağa kaldır (Pi)
+cd ~/sancak
+docker compose up -d
+docker compose ps
+docker compose exec kamera ls /work
+
+# 2. Kamera yayınını doğrula (Konteyner)
+cd ~/sancak
+docker compose exec -it kamera /sancak_entrypoint.sh bash
+ros2 topic hz /drone1/camera/image_raw
+
+# 3. MAVROS ve uçuş script'i (Ayrı terminal / tmux penceresi)
+cd ~/sancak
+docker compose exec -it kamera /sancak_entrypoint.sh python3 -u /work/yaw_v5.py
+# Drone2 için: DRONE_NS=/drone2 python3 -u /work/yaw_v5.py
+# Pose doğrulama:
+ros2 topic echo /drone1/mavros/local_position/pose --once
+ros2 topic list | grep drone1
+
+# 4. live_detect (Ayrı terminal)
+cd ~/sancak
+docker compose exec -it -w /work/drone_vision kamera /sancak_entrypoint.sh bash
+python3 tools/live_detect.py --topic /drone1/camera/image_raw --mavros /drone1/mavros --hfov 62.2 --smooth-shape --min-iou 0.85 --min-solid 0.85
+
+# 5. pad_recorder (Ayrı terminal, MAVROS açıkken)
+cd ~/sancak
+docker compose exec -it -w /work/drone_vision kamera /sancak_entrypoint.sh bash
+python3 tools/pad_recorder.py --topic /drone1/camera/image_raw --mavros /drone1/mavros --hfov 62.2 --color hepsi --smooth-shape --min-iou 0.85 --min-solid 0.85 --out /cikti/kayit.json
+
+# 6. pad_lander (Ayrı terminal, MAVROS açıkken)
+python3 tools/pad_lander.py --record /cikti/kayit.json --color kirmizi --mavros /drone1/mavros --no-mavros --topic /drone1/camera/image_raw --hfov 62.2 --smooth-shape --min-iou 0.85 --min-solid 0.85
