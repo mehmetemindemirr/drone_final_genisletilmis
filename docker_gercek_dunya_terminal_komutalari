@@ -33,3 +33,34 @@ python3 tools/pad_recorder.py --topic /drone1/camera/image_raw --mavros /drone1/
 
 # 6. pad_lander (Ayrı terminal, MAVROS açıkken)
 python3 tools/pad_lander.py --record /cikti/kayit.json --color kirmizi --mavros /drone1/mavros --no-mavros --topic /drone1/camera/image_raw --hfov 62.2 --smooth-shape --min-iou 0.85 --min-solid 0.85
+
+
+
+
+
+kamera yayını başlatma 
+
+1. Pi ile bilgisayar aynı Wi-Fi'de olsun
+
+2. Pi'de web_video_server çalışıyor mu bak (Pi terminali)
+cd ~/sancak
+docker compose exec kamera bash -c "ss -ltn | grep 8080"
+
+Satır dönerse sunucu açık. Boş dönerse başlat:
+docker compose exec -it kamera /sancak_entrypoint.sh ros2 run web_video_server web_video_server
+
+Bu komut açık kalmalı, bu yüzden tmux içinde ayrı bir pencerede çalıştır. web_video_server kurulu değilse docker compose exec kamera bash -c "ros2 pkg list | grep web_video" boş döner, o zaman söyle.
+
+3. Bilgisayardan erişimi test et (Windows PowerShell)
+ping sancak-pi1.local
+Test-NetConnection sancak-pi1.local -Port 8080
+
+TcpTestSucceeded : True görmelisin. .local adı Windows'ta çözülmezse Pi'nin IP'sini kullan. Pi terminalinde şunu yaz:
+
+hostname -I
+
+Çıkan ilk IP'yi (örneğin 192.168.1.45) adreste sancak-pi1.local yerine koy.
+
+4. Tarayıcıya yapıştır
+http://sancak-pi1.local:8080/stream_viewer?topic=/drone1/camera/image_raw&width=480&height=360&quality=40
+
