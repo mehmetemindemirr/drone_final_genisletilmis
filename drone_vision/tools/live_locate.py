@@ -266,6 +266,36 @@ def add_detector_args(ap) -> None:
     g.add_argument("--min-axis", type=float, default=None, help="en az elips eksen orani (varsayilan 0.55)")
     g.add_argument("--morph-frac", type=float, default=None,
                    help="morfoloji cekirdegi orani (varsayilan 0.01; kumas dokusu icin 0.02-0.03)")
+    add_color_args(ap)
+
+
+def add_color_args(ap) -> None:
+    """Solmus/acik tonlu padler icin renk (HSV) esikleri; bos birakirsan varsayilan profil."""
+    g = ap.add_argument_group("renk esikleri (OpenCV HSV: H 0-179, S/V 0-255)")
+    g.add_argument("--blue-smin", type=int, default=None, help="mavi en az doygunluk (varsayilan 120; soluk mavi icin 60)")
+    g.add_argument("--blue-vmin", type=int, default=None, help="mavi en az parlaklik (varsayilan 50)")
+    g.add_argument("--blue-hmin", type=int, default=None, help="mavi en az ton (varsayilan 100; acik mavi/camgobegi icin 90-95)")
+    g.add_argument("--blue-hmax", type=int, default=None, help="mavi en cok ton (varsayilan 130)")
+    g.add_argument("--red-smin", type=int, default=None, help="kirmizi en az doygunluk (varsayilan 120; solmus icin 70)")
+    g.add_argument("--red-vmin", type=int, default=None, help="kirmizi en az parlaklik (varsayilan 70)")
+
+
+def color_profiles(args):
+    """Bayraklardan (RED, BLUE) profilleri uretir; bayrak yoksa varsayilanlari dondurur."""
+    from pad_vision import BLUE, RED
+    from pad_vision.models import ColorProfile
+    red, blue = RED, BLUE
+    rs, rv = getattr(args, "red_smin", None), getattr(args, "red_vmin", None)
+    if rs is not None or rv is not None:
+        rs = 120 if rs is None else rs
+        rv = 70 if rv is None else rv
+        red = ColorProfile("kirmizi", (((0, rs, rv), (10, 255, 255)), ((170, rs, rv), (179, 255, 255))))
+    hl, hh = getattr(args, "blue_hmin", None), getattr(args, "blue_hmax", None)
+    bs, bv = getattr(args, "blue_smin", None), getattr(args, "blue_vmin", None)
+    if None not in (hl, hh, bs, bv) or any(v is not None for v in (hl, hh, bs, bv)):
+        blue = ColorProfile("mavi", (((100 if hl is None else hl, 120 if bs is None else bs, 50 if bv is None else bv),
+                                      (130 if hh is None else hh, 255, 255)),))
+    return (red, blue)
 
 
 def detector_config(args) -> DetectorConfig:
@@ -284,7 +314,7 @@ def detector_config(args) -> DetectorConfig:
 def build_watcher(args, log=lambda s: None) -> PadWatcher:
     """ROS'suz: argumanlardan PadWatcher kurar (test edilebilir)."""
     cfg = detector_config(args)
-    return PadWatcher(HsvPadDetector(config=cfg), None, hfov_deg=args.hfov, use_hint=args.use_hint,
+    return PadWatcher(HsvPadDetector(profiles=color_profiles(args), config=cfg), None, hfov_deg=args.hfov, use_hint=args.use_hint,
                       every_s=args.every, swap_rb=args.swap_rb, log=log)
 
 

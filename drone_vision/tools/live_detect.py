@@ -20,14 +20,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from adapters.pad_watcher import PadWatcher  # noqa: E402
 from adapters.ros_image import bgr_to_image_msg, subscribe_image  # noqa: E402
-from live_locate import add_detector_args, detector_config  # noqa: E402
+from live_locate import add_detector_args, color_profiles, detector_config  # noqa: E402
 from pad_vision import ColorCoverage, DetectorConfig, HsvPadDetector, draw_detections  # noqa: E402
 
 
 def build_watcher(args, log=lambda s: print(s, flush=True)) -> PadWatcher:
     """ROS'suz: argumanlardan PadWatcher kurar (test edilebilir)."""
     cfg = detector_config(args)
-    return PadWatcher(HsvPadDetector(config=cfg), ColorCoverage(),
+    return PadWatcher(HsvPadDetector(profiles=color_profiles(args), config=cfg), ColorCoverage(),
                       hfov_deg=args.hfov, use_hint=args.use_hint,
                       every_s=args.every, swap_rb=args.swap_rb, log=log)
 
