@@ -351,3 +351,10 @@ class HelperTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NamespaceDuzeltmeTests(unittest.TestCase):
+    def test_launch_namespace_mavros_eki_olmadan(self):
+        mod = load_lander()
+        self.assertEqual(mod.mavros_launch_cmd("/dev/ttyS0:115200", "/drone1/mavros")[-1], "namespace:=drone1")
+        self.assertEqual(mod.mavros_launch_cmd("/dev/ttyS0:115200", "/drone2/mavros")[-1], "namespace:=drone2")
