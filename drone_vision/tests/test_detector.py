@@ -243,3 +243,37 @@ class SmoothShapeTests(unittest.TestCase):
     def test_puruzlu_daire_varsayilanda_elenir_smooth_ile_kabul(self):
         self.assertEqual(len(self._ragged(False)), 0)
         self.assertEqual(len(self._ragged(True)), 1)
+
+
+class RenkBayrakTests(unittest.TestCase):
+    def _ns(self, **kw):
+        import argparse
+        d = dict(blue_smin=None, blue_vmin=None, blue_hmin=None, blue_hmax=None,
+                 red_smin=None, red_vmin=None, red_hmin=None, red_hmax=None)
+        d.update(kw)
+        return argparse.Namespace(**d)
+
+    def _lp(self):
+        import sys, os
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+        from live_locate import color_profiles
+        return color_profiles
+
+    def _disk(self, hsv):
+        import numpy as np, cv2
+        img = np.full((480, 640, 3), (60, 80, 60), np.uint8)    # gri-yesil zemin
+        c = cv2.cvtColor(np.uint8([[list(hsv)]]), cv2.COLOR_HSV2BGR)[0, 0]
+        cv2.circle(img, (320, 240), 100, tuple(int(v) for v in c), -1)
+        return img
+
+    def test_soluk_mavi(self):
+        lp = self._lp(); img = self._disk((101, 74, 240))
+        n = lambda ns: len([d for d in HsvPadDetector(profiles=lp(ns)).detect(img) if d.color == "mavi"])
+        self.assertEqual(n(self._ns()), 0)
+        self.assertEqual(n(self._ns(blue_smin=50, blue_hmin=95)), 1)
+
+    def test_pembe_kirmizi(self):
+        lp = self._lp(); img = self._disk((160, 60, 200))
+        n = lambda ns: len([d for d in HsvPadDetector(profiles=lp(ns)).detect(img) if d.color == "kirmizi"])
+        self.assertEqual(n(self._ns()), 0)
+        self.assertEqual(n(self._ns(red_smin=40, red_hmin=150)), 1)
