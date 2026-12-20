@@ -124,7 +124,12 @@ def mavros_launch_cmd(fcu_url: str, base: str = "/mavros"):
     """ros2 launch komutu. base='/drone1/mavros' ise isim alani 'drone1/mavros' olur."""
     cmd = ["ros2", "launch", "mavros", "apm.launch", f"fcu_url:={fcu_url}"]
     if base != "/mavros":
-        cmd.append(f"namespace:={base.lstrip('/')}")
+        # MAVROS'un ic dugumu zaten 'mavros' adini tasir: namespace:=drone1 -> /drone1/mavros/...
+        # (namespace:=drone1/mavros verilirse /drone1/mavros/mavros/... cikar)
+        ns = base.rstrip("/")
+        if ns.endswith("/mavros"):
+            ns = ns[: -len("/mavros")]
+        cmd.append(f"namespace:={ns.lstrip('/')}")
     return cmd
 
 
