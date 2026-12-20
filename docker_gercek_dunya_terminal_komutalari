@@ -46,7 +46,15 @@ cd /work/drone_vision
 python3 tools/pad_lander.py --record /cikti/kayit.json --color mavi --no-mavros --topic /drone1/camera/image_raw --hfov 62.2 --smooth-shape --min-iou 0.85 --min-solid 0.85 --blue-smin 50 --blue-hmin 95 --log /cikti/lander.csv
 
 --mavros /drone1/mavros dememeliyiz nedeni ise -> 
+Sebebi buldum ve düzelttim, ama gerçek drone'da denemedim.
+Sebep: MAVROS'un içindeki düğüm mavros adını taşıyor. namespace:=drone1/mavros verince tam adı /drone1/mavros/mavros oldu, servisler /drone1/mavros/mavros/cmd/arming oldu. Lander /drone1/mavros/cmd/arming bekleyince hiç bulamadı.
+Çözüm: --mavros /drone1/mavros verilince MAVROS artık namespace:=drone1 ile başlıyor. Adlar /drone1/mavros/cmd/arming oluyor. yaw_v5.py'ı sen zaten aynı şekilde düzeltmişsin.
+Doğrulama: Birim test var. Gerçek MAVROS'ta denemedim.
+yani artık
+------
+python3 tools/pad_lander.py --record /cikti/kayit.json --color kirmizi --mavros /drone1/mavros --no-mavros --topic /drone1/camera/image_raw --hfov 62.2 --smooth-shape --min-iou 0.85 --min-solid 0.85
 
+direkt bunu çalıştırabiliriz.
 
 
 
@@ -75,4 +83,37 @@ hostname -I
 
 4. Tarayıcıya yapıştır
 http://sancak-pi1.local:8080/stream_viewer?topic=/drone1/camera/image_raw&width=480&height=360&quality=40
+
+
+
+pi ye yeni komutları çekme:
+
+cd ~/sancak/drone_final_genisletilmis
+git fetch origin
+git switch test
+git pull origin test
+git log --oneline -3
+
+sonra container ı kapatıp açalım hocam
+
+cd ~/sancak
+docker compose down
+docker compose up -d
+docker compose ps
+
+
+isim alanını uçuş öncesi doğrulayalım.
+terminal A da 
+------------
+cd ~/sancak
+docker compose exec -it kamera /sancak_entrypoint.sh ros2 launch mavros apm.launch fcu_url:=/dev/ttyS0:115200 namespace:=drone1
+
+terminal B de 
+----------
+cd ~/sancak
+docker compose exec -it kamera /sancak_entrypoint.sh bash
+ros2 service list | grep arming
+
+
+
 
