@@ -278,6 +278,8 @@ def add_color_args(ap) -> None:
     g.add_argument("--blue-hmax", type=int, default=None, help="mavi en cok ton (varsayilan 130)")
     g.add_argument("--red-smin", type=int, default=None, help="kirmizi en az doygunluk (varsayilan 120; solmus icin 70)")
     g.add_argument("--red-vmin", type=int, default=None, help="kirmizi en az parlaklik (varsayilan 70)")
+    g.add_argument("--red-hmin", type=int, default=None, help="kirmizinin pembe/magenta ucu: en az ton (varsayilan 170; pembe icin 150)")
+    g.add_argument("--red-hmax", type=int, default=None, help="kirmizinin turuncu ucu: en cok ton (varsayilan 10)")
 
 
 def color_profiles(args):
@@ -286,10 +288,13 @@ def color_profiles(args):
     from pad_vision.models import ColorProfile
     red, blue = RED, BLUE
     rs, rv = getattr(args, "red_smin", None), getattr(args, "red_vmin", None)
-    if rs is not None or rv is not None:
+    rhl, rhh = getattr(args, "red_hmin", None), getattr(args, "red_hmax", None)
+    if any(v is not None for v in (rs, rv, rhl, rhh)):
         rs = 120 if rs is None else rs
         rv = 70 if rv is None else rv
-        red = ColorProfile("kirmizi", (((0, rs, rv), (10, 255, 255)), ((170, rs, rv), (179, 255, 255))))
+        rhl = 170 if rhl is None else rhl
+        rhh = 10 if rhh is None else rhh
+        red = ColorProfile("kirmizi", (((0, rs, rv), (rhh, 255, 255)), ((rhl, rs, rv), (179, 255, 255))))
     hl, hh = getattr(args, "blue_hmin", None), getattr(args, "blue_hmax", None)
     bs, bv = getattr(args, "blue_smin", None), getattr(args, "blue_vmin", None)
     if None not in (hl, hh, bs, bv) or any(v is not None for v in (hl, hh, bs, bv)):
